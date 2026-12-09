@@ -9,8 +9,8 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="この広告、閉じられる？">
 <meta property="og:description" content="ステージごとに閉じ方がちがう意地悪な広告を、なんとかして閉じる謎解きゲーム。全13ステージ。スマホのブラウザですぐ遊べます。">
-<meta property="og:url" content="https://ishi-works.github.io/ad-escape/">
-<meta property="og:image" content="https://ishi-works.github.io/ad-escape/og.png">
+<meta property="og:url" content="https://ishiworks.net/ad-escape/">
+<meta property="og:image" content="https://ishiworks.net/ad-escape/og.png">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0f3b3c">
@@ -323,7 +323,7 @@ stageEl.addEventListener("click",e=>{
   if(!S.cur.noMiss&&e.target.closest(".ad,.fake"))miss();
 });
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const GAME_URL="https://ishi-works.github.io/ad-escape/";
+const GAME_URL="https://ishiworks.net/ad-escape/";
 function shareRow(text){
   const u="https://x.com/intent/post?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(GAME_URL);
   return `<div class="share"><button class="go sec" data-go="copy" data-t="${esc(text+"\n"+GAME_URL)}">結果をコピー</button><a class="go sec" href="${esc(u)}" target="_blank" rel="noopener">Xでシェア</a></div>`;

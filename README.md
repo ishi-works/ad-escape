@@ -2,7 +2,7 @@
 
 読みたい記事の上に居座る意地悪な広告を、ステージごとにちがう方法で閉じていくブラウザ向け謎解きゲーム（全13ステージ）。
 
-▶ 遊ぶ: https://ishi-works.github.io/ad-escape/
+▶ 遊ぶ: https://ishiworks.net/ad-escape/
 
 - スマホの縦画面向け。`index.html` 1ファイルで動きます
 - 登場する広告・アプリはすべて架空のものです
