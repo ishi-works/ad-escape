@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>この広告、閉じられる？</title>
+<meta name="claude:search" content="広告をテーマにしたスマホ向けの謎解きゲーム。ステージごとに閉じ方がちがう広告が出てきて、ニセの×、ピン抜きパズル、ややこしい確認ダイアログ、スクラッチ、長押し、文字探し、ドラッグ、ウソつき広告の論理パズル、た抜き暗号、3桁の数字錠などの仕掛けを見破って閉じる。バカゲー系の脱出ゲーム、ひらめきパズル。">
+<meta name="description" content="ステージごとに閉じ方がちがう意地悪な広告を、なんとかして閉じる謎解きゲーム。全13ステージ。スマホのブラウザですぐ遊べます。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="この広告、閉じられる？">
+<meta property="og:description" content="ステージごとに閉じ方がちがう意地悪な広告を、なんとかして閉じる謎解きゲーム。全13ステージ。スマホのブラウザですぐ遊べます。">
+<meta property="og:url" content="https://ishi-works.github.io/ad-escape/">
+<meta property="og:image" content="https://ishi-works.github.io/ad-escape/og.png">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0f3b3c">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: とぼけた謎解き。広告はうるさく、まわりは静か
+   IDEA: 読みたい記事の上に居座る、1枚の意地悪な広告
+   PICTURE: 中央の広告カードそのもの。毎ステージ仕掛けが変わる
+   COLOUR and TYPE: 深い緑青のHUD、白い記事面、派手な広告グラデ／M PLUS Rounded 1c
+   LAYOUT: 上に細いHUD、残りがプレイ面。最大幅560pxの縦画面 */
+:root{color-scheme:light dark;--bg:light-dark(#e9e7e0,#101114);--ink:light-dark(#1a1a1f,#efeee9);--paper:light-dark(#fff,#1d1f25);--line:light-dark(#e8e7e1,#2b2e35);--mute:light-dark(#77776f,#8a8c94);--hud:#0f3b3c;--hot:#ff3d6e;--sun:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#app{position:relative;height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;background:var(--paper);box-shadow:0 0 0 1px var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<style>
+#hud{background:var(--hud);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:12px;z-index:5}
+#hud .t{flex:1;line-height:1.25}
+#hud small{display:block;font-size:12px;opacity:.7}
+#hud b{font-size:17px}
+#miss{font-size:13px;opacity:.85;white-space:nowrap}
+.hb{border:0;border-radius:999px;background:var(--sun);color:#2a2100;font-weight:800;padding:8px 14px;min-height:44px}
+.mb{background:rgba(255,255,255,.16);color:#fff;width:44px;padding:0;font-size:22px}
+</style>
+<header id="hud">
+  <div class="t"><small id="no">STAGE 1 / 9</small><b id="ttl">　</b></div>
+  <span id="miss">ミス 0</span>
+  <button class="hb" id="hint">ヒント</button>
+  <button class="hb mb" id="menu" aria-label="メニュー">≡</button>
+</header>
+
+<style>
+#field{position:relative;flex:1;overflow:hidden;background:var(--paper)}
+.page{padding:18px 20px;color:var(--mute);pointer-events:none}
+.page .src{font-size:12px}
+.page h2{margin:4px 0 14px;font-size:22px;line-height:1.25;color:var(--ink);opacity:.7}
+.ln{height:11px;border-radius:6px;background:var(--line);margin:10px 0}
+.ph{height:120px;border-radius:12px;background:var(--line);margin:16px 0}
+#stage{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:26px;padding:28px 20px}
+.guide{margin:0;font-weight:800;color:var(--ink);background:var(--paper);padding:6px 14px;border-radius:999px;box-shadow:0 0 0 2px var(--line)}
+.ad{position:relative;width:min(340px,100%);border-radius:18px;background:linear-gradient(135deg,var(--a),var(--b));color:var(--c);padding:22px 18px 18px;box-shadow:0 18px 44px rgba(0,0,0,.38),inset 0 0 0 3px rgba(255,255,255,.55);animation:pop .28s cubic-bezier(.3,1.6,.5,1);text-align:center}
+.ad .tag{position:absolute;left:14px;top:-10px;font-size:11px;line-height:1.6;background:#fff;color:#666;padding:0 7px;border-radius:5px}
+.ad .art{width:96px;height:96px;display:block;margin:0 auto 6px;filter:drop-shadow(0 4px 0 rgba(0,0,0,.2))}
+.ad .hd{display:block;font-weight:800;font-size:clamp(20px,6vw,26px);line-height:1.25;text-wrap:balance}
+.ad .sub{display:block;font-size:13px;opacity:.85;margin-top:4px}
+.ad .cta{display:block;margin-top:14px;background:#fff;color:#16161a;font-weight:800;border-radius:999px;padding:12px;box-shadow:0 4px 0 rgba(0,0,0,.25);animation:pulse 1s infinite}
+.x{position:absolute;top:-14px;right:-14px;width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:#222;color:#fff;font:700 22px/1 sans-serif;display:grid;place-items:center;padding:0;z-index:4}
+.x.in{position:static;margin:0 auto}
+.hx{display:inline-block;padding:0 6px;cursor:pointer}
+.fall{animation:fall .8s forwards;pointer-events:none}
+.bye{animation:bye .3s forwards;pointer-events:none}
+.toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:50;background:#16161a;color:#fff;font-weight:800;padding:10px 16px;border-radius:12px;white-space:nowrap;pointer-events:none;animation:toast 1.6s forwards;font-size:15px}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+@keyframes bye{to{transform:scale(.2) rotate(20deg);opacity:0}}
+@keyframes pulse{50%{transform:scale(1.04)}}
+@keyframes fall{to{transform:translateY(420px) rotate(160deg);opacity:0}}
+@keyframes toast{0%{opacity:0;margin-top:8px}12%{opacity:1;margin-top:0}80%{opacity:1}100%{opacity:0}}
+/* stage parts */
+.pz{position:relative;width:170px;height:250px;margin:12px auto 0;border:4px solid rgba(255,255,255,.85);border-top:0;border-radius:0 0 14px 14px;background:rgba(0,0,0,.18)}
+.ball{position:absolute;left:50%;top:14px;width:46px;height:46px;margin-left:-23px;border-radius:50%;background:#222;color:#fff;border:3px solid #fff;display:grid;place-items:center;font:800 24px/1 sans-serif;transition:top .55s cubic-bezier(.5,0,.8,.4),transform .4s,opacity .4s;z-index:2}
+.ball.melt{transform:scale(.3);opacity:0}
+.pin{position:absolute;left:-4px;width:calc(100% + 36px);height:12px;background:linear-gradient(#f4f6f8,#a9b2bb);border-radius:6px;transition:transform .4s,opacity .4s;z-index:3}
+.pin::before{content:"";position:absolute;inset:-16px 0}
+.pin::after{content:"";position:absolute;right:-8px;top:-10px;width:30px;height:30px;border-radius:50%;background:linear-gradient(#f4f6f8,#a9b2bb);border:2px solid #fff}
+.pin.out{transform:translateX(130%);opacity:0;pointer-events:none}
+.lava{position:absolute;left:0;right:0;top:78px;height:78px;background:linear-gradient(#ffb03d,#ff3d1e);transition:top .7s ease-in,height .7s ease-in}
+.lava.gone{top:250px;height:0}
+.hand{position:absolute;left:0;right:0;bottom:6px;font-size:12px;opacity:.85}
+.qa{background:#fff;color:#16161a;border-radius:14px;padding:18px 14px;margin-top:4px}
+.qa p{margin:0 0 14px;font-weight:800;font-size:18px;line-height:1.4;min-height:3em;display:grid;place-items:center}
+.qa .row{display:flex;gap:10px;justify-content:center}
+.qa button{border:0;border-radius:999px;padding:12px 22px;font-weight:800;min-width:96px}
+.loud{background:var(--hot);color:#fff;box-shadow:0 4px 0 #b81f48}
+.quiet{background:#eee;color:#888}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:12px}
+.dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.4)}
+.dots i.on{background:#fff}
+.scr{position:relative;width:min(250px,100%);height:120px;margin:14px auto 0;border-radius:12px;background:#fff;color:#16161a;overflow:hidden}
+.scr .under{position:absolute;inset:0;display:grid;place-content:center;gap:6px;font-weight:800}
+.scr canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;transition:opacity .4s}
+.eye{width:120px;height:70px;display:block;margin:10px auto}
+.bar{height:10px;border-radius:999px;background:rgba(255,255,255,.3);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:#fff}
+.skip{position:absolute;right:10px;bottom:-46px;border:0;border-radius:8px;background:rgba(0,0,0,.65);color:#fff;font-size:13px;padding:8px 14px}
+.ch{display:inline-block;padding:2px 1px;border-radius:6px;cursor:pointer}
+.ch.on{background:#fff;color:var(--a)}
+.lines{font-weight:800;font-size:clamp(24px,7.4vw,30px);line-height:1.45;margin:6px 0}
+.big{position:absolute;inset:14px;display:flex;flex-direction:column;justify-content:center;width:auto;touch-action:none;cursor:grab;animation:none}
+.lost{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:4px;font-size:12px;color:var(--mute)}
+.lost .x{position:static}
+.stack{position:relative;width:min(330px,100%);height:390px}
+.stack .ad{position:absolute;left:0;right:0;width:auto;height:150px;padding:26px 18px 14px;text-align:left;display:block}
+.stack .ad .hd{font-size:19px}
+.liar{display:grid;gap:14px;width:min(340px,100%)}
+.notice{background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.55;font-weight:800}
+.liar .ad{width:auto;padding:18px 22px 14px 16px;text-align:left}
+.say{display:block;font-weight:800;font-size:17px;line-height:1.4}
+.tanrow{display:flex;align-items:center;gap:8px;text-align:left}
+.tan{width:78px;height:70px;flex:none}
+.bub{background:#fff;color:#16161a;border-radius:14px;padding:10px 12px;font-weight:800;font-size:17px;line-height:1.4;letter-spacing:.04em}
+.shp{display:grid;grid-template-columns:repeat(3,54px);gap:8px;justify-content:center;margin-top:14px}
+.shp button{width:54px;height:54px;border:0;border-radius:10px;background:rgba(255,255,255,.92);display:grid;place-items:center;padding:0}
+.shp svg{width:36px;height:36px}
+.clues{background:rgba(255,255,255,.95);color:#16161a;border-radius:12px;padding:4px 10px;text-align:left;font-size:12px;line-height:1.3;margin-top:8px}
+.clues div{display:flex;gap:10px;align-items:center;padding:3px 0}
+.clues div+div{border-top:1px solid #e6e6e6}
+.clues b{font:800 17px ui-monospace,Menlo,monospace;letter-spacing:.25em;background:#16161a;color:#fff;border-radius:6px;padding:1px 3px 1px 7px;flex:none}
+.dials{display:flex;gap:12px;justify-content:center;margin-top:12px}
+.dial{display:grid;gap:4px;justify-items:center}
+.dial button{width:48px;height:30px;border:0;border-radius:8px;background:rgba(255,255,255,.88);color:#06302f;font-size:14px}
+.dial span{width:50px;height:44px;border-radius:10px;background:#16161a;color:#fff;font:800 28px/44px ui-monospace,Menlo,monospace;text-align:center}
+.unlock{margin-top:8px;border:0;border-radius:999px;background:#16161a;color:#fff;font-weight:800;padding:11px 30px;min-height:44px}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+.fake{width:min(360px,100%);background:var(--paper);color:var(--ink);border-radius:22px;padding:26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;position:relative}
+.fake .ftag{position:absolute;right:12px;bottom:8px;font-size:10px;color:var(--mute);border:0;background:none;padding:6px}
+.menu{position:absolute;right:10px;bottom:36px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:grid;text-align:left;overflow:hidden;z-index:3}
+.menu button{border:0;background:none;color:var(--ink);padding:12px 16px;font-size:14px;text-align:left}
+.menu button+button{border-top:1px solid var(--line)}
+</style>
+<main id="field">
+  <div class="page" aria-hidden="true">
+    <div class="src">まとめニュース・3分で読める</div>
+    <h2>週末にふらっと行きたい公園ベスト10</h2>
+    <div class="ln" style="width:92%"></div><div class="ln" style="width:84%"></div><div class="ln" style="width:88%"></div>
+    <div class="ph"></div>
+    <div class="ln" style="width:90%"></div><div class="ln" style="width:70%"></div><div class="ln" style="width:86%"></div><div class="ln" style="width:60%"></div>
+    <div class="ph"></div>
+    <div class="ln" style="width:80%"></div><div class="ln" style="width:94%"></div>
+  </div>
+  <div id="stage"></div>
+</main>
+
+<style>
+#ov{position:absolute;inset:0;z-index:100;display:grid;place-items:center;padding:20px;background:rgba(12,22,24,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#ov[hidden]{display:none}
+.card{max-height:100%;overflow:auto;width:100%;max-width:400px;background:var(--paper);color:var(--ink);border-radius:22px;padding:24px 22px;box-shadow:0 20px 60px rgba(0,0,0,.4);text-align:center;animation:pop .22s ease-out}
+.card h1{margin:0 0 8px;font-size:clamp(32px,9.5vw,44px);line-height:1.08;font-weight:800;text-wrap:balance}
+.card h2{margin:0 0 6px;font-size:28px;line-height:1.15}
+.card p{margin:6px 0;color:var(--mute)}
+.go{display:block;width:100%;margin-top:14px;padding:14px;border:0;border-radius:999px;background:var(--hot);color:#fff;font-weight:800;font-size:18px;box-shadow:0 5px 0 #b81f48}
+.go.sec{background:var(--line);color:var(--ink);box-shadow:none;font-size:16px;margin-top:10px}
+.share{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.share .go{text-decoration:none;font-size:15px;display:grid;place-items:center}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}
+.tile{min-height:80px;border:0;border-radius:14px;background:var(--line);color:var(--ink);display:grid;place-content:center;gap:2px;padding:8px 4px;font-size:12px;line-height:1.3}
+.tile b{font-size:24px;line-height:1}
+.tile.ok{background:var(--hud);color:#fff}
+.tile i{font-style:normal;font-size:11px;color:var(--sun);font-weight:800}
+.tile:disabled{opacity:.45;cursor:default}
+.badge{display:inline-block;background:var(--sun);color:#2a2100;font-weight:800;border-radius:999px;padding:2px 12px;font-size:14px;margin:4px 0}
+.store{display:flex;gap:14px;align-items:center;text-align:left;background:var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.store i{width:64px;height:64px;border-radius:16px;flex:none;background:linear-gradient(135deg,#ff3d6e,#ffb03d)}
+.store b{display:block}
+.store small{color:var(--mute)}
+.stats{display:flex;justify-content:center;gap:22px;margin:12px 0}
+.stats b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--mute)}
+.deco{position:relative;width:200px;height:110px;margin:0 auto 10px}
+.deco .m{position:absolute;inset:6px 20px;border-radius:14px;background:linear-gradient(135deg,#ff3d6e,#ffb03d);transform:rotate(-5deg);box-shadow:0 10px 24px rgba(0,0,0,.25)}
+.deco .m::before{content:"？";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:52px;font-weight:800}
+.deco .m::after{content:"×";position:absolute;top:-10px;right:-10px;width:30px;height:30px;border-radius:50%;background:#222;color:#fff;border:2px solid #fff;font:700 16px/26px sans-serif;text-align:center;opacity:.25}
+</style>
+<div id="ov"></div>
+
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const stageEl=$("#stage"),field=$("#field"),ov=$("#ov");
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const STAR=Array.from({length:24},(_,i)=>{const r=i%2?35:48,a=i*Math.PI/12;return (50+r*Math.cos(a)).toFixed(1)+","+(50+r*Math.sin(a)).toFixed(1)}).join(" ");
+const art=(p,t)=>`<svg class="art" viewBox="0 0 100 100" aria-hidden="true"><polygon points="${STAR}" fill="#fff"/><text x="50" y="58" text-anchor="middle" font-size="22" font-weight="800" fill="${p[0]}">${t}</text></svg>`;
+const ad=(p,inner,cls="",extra="")=>`<div class="ad ${cls}" style="--a:${p[0]};--b:${p[1]};--c:${p[2]};${extra}"><span class="tag">広告</span>${inner}</div>`;
+const P={pink:["#ff3d6e","#ffb03d","#fff"],blue:["#1e5cff","#00c6ff","#fff"],green:["#13b866","#c9f53d","#0b2a14"],orange:["#ff7a00","#ffe14d","#2a1200"],teal:["#00a6a6","#7bf0d0","#06302f"],red:["#16161a","#ff2d2d","#fff"],rose:["#e0218a","#ff7ab8","#fff"]};
+const APPS=["放置勇者999","にゃんこ大合体","ピン抜き王国","億万長者シミュ","スライム育成ちゃん"];
+let S={i:0,miss:0,stMiss:0,hints:0,hintStep:0,t0:0,fromStart:false,lock:false,cur:null,snd:true};
+try{S.snd=localStorage.getItem("adesc-snd")!=="0"}catch(e){}
+let actx=null;
+function beep(f,d=.07,type="square",v=.04){if(!S.snd)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(actx.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+d);o.stop(actx.currentTime+d+.02)}catch(e){}}
+function getIds(){try{let ids=JSON.parse(localStorage.getItem("adesc-clr2")||"null");if(Array.isArray(ids))return ids.filter(x=>typeof x==="string");ids=[];const old=JSON.parse(localStorage.getItem("adesc-clr")||"[]"),p=+localStorage.getItem("adesc-prog")||0;if(Array.isArray(old))old.forEach(i=>{if(OLD_IDS[i])ids.push(OLD_IDS[i])});for(let i=0;i<p&&i<OLD_IDS.length;i++)ids.push(OLD_IDS[i]);return [...new Set(ids)]}catch(e){return []}}
+function getClr(){const ids=getIds();return STAGES.map((s,i)=>ids.includes(s.id)?i:-1).filter(i=>i>=0)}
+function addClr(i){try{const ids=getIds();if(!ids.includes(STAGES[i].id)){ids.push(STAGES[i].id);localStorage.setItem("adesc-clr2",JSON.stringify(ids))}}catch(e){}}
+function say(t){const d=document.createElement("div");d.className="toast";d.textContent=t;field.append(d);setTimeout(()=>d.remove(),1700)}
+
+const OLD_IDS=["basic","sticker","pin","quiz","scratch","hold","letters","drag","meta"];
+const BASE=[
+{t:"まずは基本",h:["広告の本体は押しちゃダメ","右上の黒い×を押すだけ"],build(){
+  stageEl.innerHTML=ad(P.blue,`${art(P.blue,"無料")}<b class="hd">放置するだけでLv.999</b><span class="sub">累計5000万DL突破</span><span class="cta">今すぐプレイ</span><button class="x" data-act="x" aria-label="閉じる">×</button>`)+`<p class="guide">広告の×を探して閉じよう</p>`;
+  return{act:{x:clear}}}},
+{t:"その×、本物？",h:["右上の×、なんだか平べったい…","見出しの文字をよく見て"],build(){
+  stageEl.innerHTML=ad(P.pink,`${art(P.pink,"NEW")}<b class="hd">最強RPG<span class="hx" data-act="x">×</span>伝説の勇者</b><span class="sub">いま話題のコラボ開催中</span><span class="cta">インストール</span><button class="x" data-act="stk" aria-label="閉じる">×</button>`);
+  return{act:{x:clear,stk(el){el.classList.add("fall");beep(220,.1);say("ただのシールだった…")}}}}},
+{t:"99%が解けない",h:["順番が大事","先に下のピンを抜いて、溶岩を流そう"],build(){
+  stageEl.innerHTML=ad(P.orange,`<b class="hd" style="font-size:20px">×を手もとに落とせ！</b><span class="sub">99%の人がクリアできない</span><div class="pz" data-act="pz"><div class="ball" data-act="ball">×</div><div class="pin" data-act="pa" style="top:62px"></div><div class="lava"></div><div class="pin" data-act="pb" style="top:158px"></div><div class="hand">ここまで落とせば届く</div></div>`);
+  let a=0,b=0;const ball=stageEl.querySelector(".ball"),lava=stageEl.querySelector(".lava");
+  return{act:{pz(){},
+    ball(){say("まだ手が届かない")},
+    pb(el){if(b)return;b=1;el.classList.add("out");lava.classList.add("gone");beep(180,.25,"sawtooth",.03)},
+    pa(el){if(a)return;a=1;el.classList.add("out");beep(500,.06);
+      if(!b){ball.style.top="96px";setTimeout(()=>{ball.classList.add("melt");beep(90,.3,"sawtooth",.05)},550);setTimeout(()=>fail("×が溶けた…"),1000)}
+      else{ball.style.top="186px";setTimeout(()=>{ball.dataset.act="x";beep(700,.06)},560)}},
+    x:clear}}}},
+{t:"本当に閉じますか？",h:["質問を最後までよく読もう","「やめるのをやめる」＝閉じる"],build(){
+  const Q=[["この広告を閉じますか？",1],["本当に？豪華報酬がもらえなくなりますよ？",1],["閉じるのをやめますか？",0],["やっぱり、閉じないことにしませんか？",0],["閉じるのをやめるのを、やめますか？",1]];
+  let k=0;
+  const draw=()=>{const loudYes=Math.random()<.5,yes=`<button class="${loudYes?"loud":"quiet"}" data-act="yes">はい</button>`,no=`<button class="${loudYes?"quiet":"loud"}" data-act="no">いいえ</button>`;
+    stageEl.querySelector(".qa").innerHTML=`<p>${Q[k][0]}</p><div class="row">${Math.random()<.5?yes+no:no+yes}</div>`;
+    stageEl.querySelector(".dots").innerHTML=Q.map((_,j)=>`<i class="${j<k?"on":""}"></i>`).join("")};
+  stageEl.innerHTML=ad(P.rose,`<b class="hd" style="font-size:20px">いまなら豪華報酬！</b><div class="qa"></div><div class="dots"></div>`);
+  draw();
+  const ans=v=>{if(v!==Q[k][1]){fail("ストアに飛ばされた…最初から");return}k++;beep(600+k*60,.06);if(k===Q.length)clear();else draw()};
+  return{noMiss:1,act:{yes:()=>ans(1),no:()=>ans(0)}}}},
+{t:"スクラッチ",h:["スクラッチは削るもの","銀色の部分を指でこすろう"],build(){
+  stageEl.innerHTML=ad(P.green,`${art(P.green,"当選")}<b class="hd">スクラッチで豪華景品！</b><div class="scr" data-act="scr"><div class="under"><span>はずれ…でも閉じられます</span><button class="x in" data-act="x" aria-label="閉じる">×</button></div><canvas></canvas></div>`);
+  const cv=stageEl.querySelector("canvas"),ctx=cv.getContext("2d");let n=0,down=false,done=false;
+  const init=()=>{const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.scale(d,d);const g=ctx.createLinearGradient(0,0,r.width,r.height);g.addColorStop(0,"#d9dee3");g.addColorStop(.5,"#f5f7f9");g.addColorStop(1,"#aeb6bf");ctx.fillStyle=g;ctx.fillRect(0,0,r.width,r.height);ctx.fillStyle="#7d858d";ctx.font="800 18px 'M PLUS Rounded 1c',sans-serif";ctx.textAlign="center";ctx.fillText("ここをこする",r.width/2,r.height/2+6)};
+  requestAnimationFrame(init);
+  const rub=e=>{if(!down||done)return;const r=cv.getBoundingClientRect();ctx.globalCompositeOperation="destination-out";ctx.beginPath();ctx.arc(e.clientX-r.left,e.clientY-r.top,20,0,7);ctx.fill();
+    if(++n%8===0){const im=ctx.getImageData(0,0,cv.width,cv.height).data;let c=0,t=0;for(let j=3;j<im.length;j+=64){t++;if(im[j]<20)c++}if(c/t>.45){done=true;cv.style.opacity=0;cv.style.pointerEvents="none";beep(880,.08)}}};
+  cv.addEventListener("pointerdown",e=>{down=true;cv.setPointerCapture(e.pointerId);rub(e)});
+  cv.addEventListener("pointermove",rub);
+  cv.addEventListener("pointerup",()=>down=false);cv.addEventListener("pointercancel",()=>down=false);
+  return{act:{scr(){},x:clear}}}},
+{t:"じっくり見てね",h:["「じっくり」＝長いあいだ","広告を指で押したまま、しばらく待とう"],build(){
+  stageEl.innerHTML=ad(P.teal,`<b class="hd">この広告を<br>じっくり見てくれたら<br>閉じてあげる</b><svg class="eye" viewBox="0 0 120 70" aria-hidden="true"><ellipse cx="60" cy="35" rx="54" ry="2" fill="#fff" id="lid"/><circle cx="60" cy="35" r="0" fill="#06302f" id="pup"/></svg><div class="bar"><i></i></div><button class="skip" data-act="skip">スキップ ▸</button>`);
+  const el=stageEl.querySelector(".ad"),bar=stageEl.querySelector(".bar i"),lid=stageEl.querySelector("#lid"),pup=stageEl.querySelector("#pup");
+  let held=0,t0=0,raf=0,done=false;
+  const set=p=>{bar.style.width=p*100+"%";lid.setAttribute("ry",2+p*28);pup.setAttribute("r",p*16)};
+  const tick=t=>{if(!held||done)return;const p=Math.min(1,(t-t0)/3000);set(p);if(p>=1){done=true;clear();return}raf=requestAnimationFrame(tick)};
+  const up=()=>{if(!held||done)return;held=0;cancelAnimationFrame(raf);if(performance.now()-t0<400)say("ちらっと見ただけでしょ？");set(0)};
+  el.addEventListener("pointerdown",e=>{if(e.target.closest(".skip")||done)return;held=1;t0=performance.now();raf=requestAnimationFrame(tick)});
+  window.addEventListener("pointerup",up);window.addEventListener("pointercancel",up);
+  el.addEventListener("contextmenu",e=>e.preventDefault());
+  return{noMiss:1,act:{skip(){say("まだ見てないでしょ？");beep(160,.1)}},cleanup(){window.removeEventListener("pointerup",up);window.removeEventListener("pointercancel",up);cancelAnimationFrame(raf)}}}},
+{t:"×がない！",h:["×がないなら、言葉で閉じよう","「と」「じ」「る」を順番に押そう"],build(){
+  const L=["とにかく遊べる！","じっくり育成で","るんるん大冒険"];
+  stageEl.innerHTML=ad(P.red,`<div class="lines">${L.map(l=>[...l].map(c=>`<span class="ch" data-act="ch">${c}</span>`).join("")).join("<br>")}</div><span class="sub">今すぐダウンロード</span><span class="cta">無料で始める</span>`);
+  let got="";
+  const reset=()=>{got="";stageEl.querySelectorAll(".ch.on").forEach(c=>c.classList.remove("on"))};
+  return{act:{ch(el){if(el.classList.contains("on"))return;const g=got+el.textContent;if("とじる".startsWith(g)){got=g;el.classList.add("on");beep(500+g.length*120,.06);if(g==="とじる")setTimeout(clear,250)}else{reset();beep(150,.08);say("…なにも起きない")}}}}}},
+{t:"どこにもない",h:["この広告、ちょっと浮いてない？","広告を指でずらしてみよう"],build(){
+  stageEl.innerHTML=`<div class="lost"><button class="x" data-act="x" aria-label="閉じる">×</button>広告の×</div>`+ad(P.blue,`${art(P.blue,"限定")}<b class="hd">画面いっぱいの<br>大型キャンペーン</b><span class="sub">閉じるボタンは用意していません</span><span class="cta">詳しく見る</span>`,"big");
+  const el=stageEl.querySelector(".ad");let sx=0,sy=0,dx=0,dy=0,ox=0,oy=0,on=false,moved=0;
+  el.addEventListener("pointerdown",e=>{on=true;moved=0;sx=e.clientX;sy=e.clientY;el.setPointerCapture(e.pointerId)});
+  el.addEventListener("pointermove",e=>{if(!on)return;dx=ox+e.clientX-sx;dy=oy+e.clientY-sy;moved=Math.max(moved,Math.hypot(e.clientX-sx,e.clientY-sy));el.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/40}deg)`});
+  const end=()=>{if(!on)return;on=false;ox=dx;oy=dy;if(moved<8)miss()};
+  el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);
+  return{noMiss:1,act:{x:clear}}}},
+{t:"ついに最後",h:["これも広告かも","小さな文字を探して押そう"],build(){
+  stageEl.innerHTML=`<div class="fake"><h2 style="margin:0 0 6px;font-size:28px">全ステージ<br>クリア！</h2><p style="color:var(--mute);margin:0">おめでとうございます！<br>結果を確認しよう</p><button class="go" style="margin-top:16px">結果を見る</button><button class="ftag" data-act="tag">広告</button></div>`;
+  return{act:{tag(el){if(stageEl.querySelector(".menu"))return;el.parentElement.insertAdjacentHTML("beforeend",`<div class="menu"><button data-act="hide">この広告を非表示にする</button><button data-act="hide">この広告を報告する</button></div>`);beep(500,.05)},hide:clear}}}}
+];
+
+BASE.forEach((s,i)=>s.id=OLD_IDS[i]);
+const TAN=`<svg class="tan" viewBox="0 0 100 90" aria-hidden="true"><path d="M18 30 8 6l26 12zM82 30l10-24-26 12z" fill="#7a4f2a"/><ellipse cx="50" cy="52" rx="40" ry="36" fill="#a8753f"/><ellipse cx="50" cy="66" rx="24" ry="18" fill="#f3e2c7"/><ellipse cx="33" cy="46" rx="13" ry="10" fill="#3b2614"/><ellipse cx="67" cy="46" rx="13" ry="10" fill="#3b2614"/><circle cx="34" cy="46" r="4.5" fill="#fff"/><circle cx="66" cy="46" r="4.5" fill="#fff"/><ellipse cx="50" cy="60" rx="7" ry="5" fill="#2a1a0e"/></svg>`;
+const SHP={c:'<circle cx="20" cy="20" r="14"/>',t:'<path d="M20 5 36 34H4z"/>',s:'<rect x="6" y="6" width="28" height="28" rx="3"/>'};
+const X_OLD={id:"old",t:"古い順に閉じて",h:["小さな「広告」ラベルの横に、いつの広告か書いてある","先週 → 3日前 → 昨日 → 1時間前 の順に閉じよう"],build(){
+  const L=[["3日前",P.green,"毎日ログインで豪華報酬"],["先週",P.orange,"伝説の剣、受け取って"],["昨日",P.blue,"指1本で億万長者"],["1時間前",P.pink,"古い広告から順に閉じてね。<br>順番をまちがえると…"]];
+  const order=["先週","3日前","昨日","1時間前"];let k=0;
+  stageEl.innerHTML=`<div class="stack">${L.map((a,i)=>`<div class="ad" data-k="${a[0]}" style="--a:${a[1][0]};--b:${a[1][1]};--c:${a[1][2]};top:${i*78}px;z-index:${i+1}"><span class="tag">広告・${a[0]}</span><b class="hd">${a[2]}</b><button class="x" data-act="x" aria-label="閉じる">×</button></div>`).join("")}</div>`;
+  return{act:{x(el){const ad=el.closest(".ad");if(ad.dataset.k!==order[k]){fail("順番がちがう…広告が戻ってきた");return}k++;ad.classList.add("bye");beep(600+k*80,.07);if(k===order.length)setTimeout(clear,250)}}}}};
+const X_TANUKI={id:"tanuki",t:"たぬきの伝言",h:["たぬき＝「た」を抜く","「ひだりうえのまるをおして」"],build(){
+  const cells=["c","t","s","s","c","t","t","s","c"];
+  stageEl.innerHTML=ad(P.orange,`<div class="tanrow">${TAN}<div class="bub">ひだたりうえたのまるをたおたして</div></div><div class="shp" data-act="pz">${cells.map((c,i)=>`<button data-act="cell" data-i="${i}" aria-label="図形"><svg viewBox="0 0 40 40" fill="#6b4a2b">${SHP[c]}</svg></button>`).join("")}</div><span class="cta">続きを読む</span>`);
+  return{act:{pz(){},cell(el){if(el.dataset.i==="0"){el.style.background="#ffe14d";setTimeout(clear,200)}else fail("なにも起きない…最初から")}}}}};
+const X_LIAR={id:"liar",t:"ウソつき広告",h:["1枚ずつ「この広告の×が本物だったら？」と考えよう","赤が本物だと緑の言うことも本当になる。青が本物でも、青と緑の2枚が本当のことを言ってしまう"],build(){
+  const L=[["赤",["#e8252a","#ff7a59","#fff"],"本物の×は、赤（わたし）についているよ"],["青",P.blue,"赤の×はニセモノだよ"],["緑",P.green,"緑（わたし）の×はニセモノだよ"]];
+  stageEl.innerHTML=`<div class="liar"><div class="notice">【ルール】本物の×は1つだけ。<br>3枚のうち、本当のことを言っている広告は1枚だけ。</div>${L.map(a=>`<div class="ad" data-k="${a[0]}" style="--a:${a[1][0]};--b:${a[1][1]};--c:${a[1][2]}"><span class="tag">広告・${a[0]}</span><b class="say">「${a[2]}」</b><button class="x" data-act="x" aria-label="閉じる">×</button></div>`).join("")}</div>`;
+  return{act:{x(el){if(el.closest(".ad").dataset.k==="緑")clear();else fail("ニセモノの×だった…")}}}}};
+const X_LOCK={id:"lock",t:"数字のカギ",h:["「どれも合っていない」の行から、使わない数字を消していこう","答えは 5・2・9"],build(){
+  const C=[["426","1つだけ、数字も場所も合っている"],["973","1つだけ数字が合っている（場所はちがう）"],["245","2つ数字が合っている（場所はちがう）"],["431","どれも合っていない"],["732","1つだけ数字が合っている（場所はちがう）"]];
+  stageEl.innerHTML=ad(P.teal,`<b class="hd" style="font-size:19px">このカギ、開けられる？<small style="display:block;font-size:12px;font-weight:500;opacity:.85">IQ150の天才だけが解ける</small></b><div data-act="pz"><div class="clues">${C.map(c=>`<div><b>${c[0]}</b><span>${c[1]}</span></div>`).join("")}</div><div class="dials">${[0,1,2].map(i=>`<div class="dial"><button data-act="u${i}" aria-label="${i+1}桁目を上げる">▲</button><span>0</span><button data-act="d${i}" aria-label="${i+1}桁目を下げる">▼</button></div>`).join("")}</div><button class="unlock" data-act="try">開ける</button></div><span class="cta" style="font-size:13px;padding:7px;margin-top:10px">答えを見る（動画広告）</span>`);
+  const v=[0,0,0],sp=[...stageEl.querySelectorAll(".dial span")];let open=false;
+  const turn=(i,d)=>{if(open)return;v[i]=(v[i]+d+10)%10;sp[i].textContent=v[i];beep(700,.03)};
+  const act={pz(){},x:clear,try(el){if(open)return;if(v.join("")==="529"){open=true;el.textContent="カチッ";el.disabled=true;stageEl.querySelector(".ad").insertAdjacentHTML("beforeend",`<button class="x" data-act="x" aria-label="閉じる">×</button>`);beep(880,.08);say("カギが開いた！")}else{S.miss++;S.stMiss++;hud();beep(140,.15,"sawtooth",.04);say("開かない…");const d=stageEl.querySelector(".dials");d.classList.remove("shake");void d.offsetWidth;d.classList.add("shake")}}};
+  [0,1,2].forEach(i=>{act["u"+i]=()=>turn(i,1);act["d"+i]=()=>turn(i,-1)});
+  return{act}}};
+const STAGES=[BASE[0],BASE[1],BASE[2],BASE[3],BASE[4],X_OLD,BASE[5],X_TANUKI,BASE[6],X_LIAR,BASE[7],X_LOCK,BASE[8]];
+
+function hud(){
+  $("#no").textContent=`STAGE ${S.i+1} / ${STAGES.length}`;
+  $("#ttl").textContent=STAGES[S.i].t;
+  $("#miss").textContent="ミス "+S.miss;
+}
+function load(i,keep){
+  S.cur?.cleanup?.();
+  S.i=i;S.lock=false;
+  if(!keep){S.hintStep=0;S.stMiss=0}
+  stageEl.innerHTML="";
+  S.cur=STAGES[i].build()||{};
+  hud();
+}
+stageEl.addEventListener("click",e=>{
+  if(S.lock||!S.cur)return;
+  const a=e.target.closest("[data-act]"),act=S.cur.act||{};
+  if(a&&act[a.dataset.act]){act[a.dataset.act](a,e);return}
+  if(!S.cur.noMiss&&e.target.closest(".ad,.fake"))miss();
+});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const GAME_URL="https://ishi-works.github.io/ad-escape/";
+function shareRow(text){
+  const u="https://x.com/intent/post?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(GAME_URL);
+  return `<div class="share"><button class="go sec" data-go="copy" data-t="${esc(text+"\n"+GAME_URL)}">結果をコピー</button><a class="go sec" href="${esc(u)}" target="_blank" rel="noopener">Xでシェア</a></div>`;
+}
+function clear(){
+  if(S.lock)return;S.lock=true;
+  stageEl.querySelector(".ad,.fake")?.classList.add("bye");
+  beep(523,.09);setTimeout(()=>beep(659,.09),100);setTimeout(()=>beep(784,.15),200);
+  addClr(S.i);
+  setTimeout(()=>{
+    if(S.i===STAGES.length-1)return ending();
+    const st=STAGES[S.i],perfect=S.stMiss===0;
+    const txt=`「この広告、閉じられる？」STAGE ${S.i+1}「${st.t}」の広告を閉じた！${perfect?"ノーミス！":"（ミス"+S.stMiss+"）"} #この広告閉じられる`;
+    card(`<p>STAGE ${S.i+1}「${st.t}」</p><h2>閉じた！</h2>${perfect?'<span class="badge">ノーミス</span>':`<p>このステージのミス ${S.stMiss}</p>`}<p>次は「${STAGES[S.i+1].t}」</p><button class="go" data-go="next">次のステージへ</button>${shareRow(txt)}<button class="go sec" data-go="select">ステージ選択</button>`);
+  },500);
+}
+function miss(){
+  S.miss++;S.stMiss++;hud();beep(110,.22,"sawtooth",.05);
+  card(`<h2>ストアに<br>飛ばされた…</h2><div class="store"><i></i><div><b>${pick(APPS)}</b><small>ゲーム・無料</small></div></div><p>広告の本体を押しちゃったみたい</p><button class="go" data-go="back">戻る</button>`);
+}
+function fail(msg){
+  S.miss++;S.stMiss++;hud();say(msg);S.lock=true;
+  setTimeout(()=>load(S.i,true),1100);
+}
+function card(html){ov.innerHTML=`<div class="card">${html}</div>`;ov.hidden=false;ov.querySelector(".go")?.focus()}
+const firstOpen=()=>{const c=getClr();for(let i=0;i<STAGES.length;i++)if(!c.includes(i))return i;return -1};
+function title(){
+  const c=getClr(),n=firstOpen();
+  const cont=c.length&&n>0?`<button class="go sec" data-go="cont">つづきから（STAGE ${n+1}）</button>`:"";
+  const sel=c.length?`<button class="go sec" data-go="select">ステージ選択（${c.length}/${STAGES.length} クリア）</button>`:"";
+  card(`<div class="deco" aria-hidden="true"><span class="m"></span></div><h1>この広告、<br>閉じられる？</h1><p>全${STAGES.length}ステージの謎解き。ステージごとに閉じ方がちがう広告を、なんとかして閉じよう。</p><p style="font-size:14px">広告の本体を押すとストアに飛ばされてミス。詰まったら右上の「ヒント」へ。</p><button class="go" data-go="new">はじめから</button>${cont}${sel}`);
+}
+function select(){
+  const c=getClr();
+  card(`<h2>ステージ選択</h2><p>${c.length} / ${STAGES.length} クリア</p><div class="grid">${STAGES.map((s,i)=>{const ok=c.includes(i),open=i===0||ok||c.includes(i-1);return `<button class="tile ${ok?"ok":""}" ${open?`data-go="st${i}"`:"disabled"}><b>${i+1}</b><span>${open?s.t:"？？？"}</span>${ok?"<i>クリア</i>":""}</button>`}).join("")}</div><p style="font-size:13px">クリアすると次のステージが開きます</p><button class="go sec" data-go="title">タイトルへ</button>`);
+}
+function menu(){
+  card(`<h2>メニュー</h2><p>STAGE ${S.i+1}「${STAGES[S.i].t}」</p><button class="go" data-go="back">つづける</button><button class="go sec" data-go="retry">このステージをやり直す</button><button class="go sec" data-go="select">ステージ選択</button><button class="go sec" data-go="snd">音：${S.snd?"オン":"オフ"}</button><button class="go sec" data-go="title">タイトルへ</button>`);
+}
+function ending(){
+  const sec=Math.round((performance.now()-S.t0)/1000),m=Math.floor(sec/60),s=sec%60,tm=`${m}:${String(s).padStart(2,"0")}`;
+  const txt=`「この広告、閉じられる？」全${STAGES.length}ステージの広告を閉じた！ミス${S.miss}・ヒント${S.hints}${S.fromStart?"・タイム"+tm:""} #この広告閉じられる`;
+  card(`<p>おつかれさまでした</p><h2>やっと記事が<br>読める！</h2><div class="stats">${S.fromStart?`<div><b>${tm}</b><span>タイム</span></div>`:""}<div><b>${S.miss}</b><span>ミス</span></div><div><b>${S.hints}</b><span>ヒント</span></div></div>${S.miss===0&&S.hints===0&&S.fromStart?'<span class="badge">完全ノーミス・ノーヒント</span>':""}${shareRow(txt)}<button class="go" data-go="new">もう一回あそぶ</button><button class="go sec" data-go="select">ステージ選択</button>`);
+}
+const fresh=fromStart=>{S.miss=0;S.hints=0;S.t0=performance.now();S.fromStart=fromStart};
+ov.addEventListener("click",e=>{
+  const b=e.target.closest("[data-go]");if(!b)return;
+  const g=b.dataset.go;
+  if(g==="copy"){
+    try{navigator.clipboard.writeText(b.dataset.t).then(()=>{b.textContent="コピーしました"},()=>{b.textContent="コピーできませんでした"})}catch(err){b.textContent="コピーできませんでした"}
+    return;
+  }
+  if(g==="snd"){S.snd=!S.snd;try{localStorage.setItem("adesc-snd",S.snd?"1":"0")}catch(err){}beep(880,.05);menu();return}
+  if(g==="select"){beep(880,.04);select();return}
+  if(g==="title"){beep(880,.04);title();return}
+  beep(880,.04);ov.hidden=true;
+  if(g==="new"){fresh(true);load(0)}
+  else if(g==="cont"){fresh(false);load(Math.max(0,firstOpen()))}
+  else if(g==="next")load(S.i+1);
+  else if(g==="retry")load(S.i);
+  else if(g.startsWith("st")){fresh(false);load(+g.slice(2))}
+});
+$("#hint").addEventListener("click",()=>{
+  if(!ov.hidden)return;
+  const h=STAGES[S.i].h,k=Math.min(S.hintStep,h.length-1);
+  if(S.hintStep<h.length){S.hints++;S.hintStep++}
+  card(`<p>ヒント ${k+1} / ${h.length}</p><h2 style="font-size:22px;margin:10px 0">${h[k]}</h2>${k<h.length-1?`<p style="font-size:13px">もう一度押すと次のヒント</p>`:""}<button class="go" data-go="back">もどる</button>`);
+});
+$("#menu").addEventListener("click",()=>{if(ov.hidden)menu()});
+load(0);title();
+}
+</script>
+</body>
+</html>
