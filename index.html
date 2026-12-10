@@ -18,7 +18,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="canonical" href="https://ishiworks.net/ad-escape/">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-WRWCQLC3NX"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-WRWCQLC3NX");</script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}(function(){try{var k="iw_notrack",q=location.search;if(/[?&]notrack=1/.test(q))localStorage.setItem(k,"1");if(/[?&]notrack=0/.test(q))localStorage.removeItem(k);if(location.hostname!=="ishiworks.net"||localStorage.getItem(k)==="1")window["ga-disable-G-WRWCQLC3NX"]=true}catch(e){}})();gtag("js",new Date());gtag("config","G-WRWCQLC3NX");</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <style>
@@ -336,7 +336,7 @@ function clear(){
   if(S.lock)return;S.lock=true;
   stageEl.querySelector(".ad,.fake")?.classList.add("bye");
   beep(523,.09);setTimeout(()=>beep(659,.09),100);setTimeout(()=>beep(784,.15),200);
-  addClr(S.i);
+  addClr(S.i);gtag("event","stage_clear",{game:"ad_escape",stage:S.i+1,miss:S.stMiss});
   setTimeout(()=>{
     if(S.i===STAGES.length-1)return ending();
     const st=STAGES[S.i],perfect=S.stMiss===0;
@@ -368,16 +368,17 @@ function select(){
 function menu(){
   card(`<h2>メニュー</h2><p>STAGE ${S.i+1}「${STAGES[S.i].t}」</p><button class="go" data-go="back">つづける</button><button class="go sec" data-go="retry">このステージをやり直す</button><button class="go sec" data-go="select">ステージ選択</button><button class="go sec" data-go="snd">音：${S.snd?"オン":"オフ"}</button><button class="go sec" data-go="title">タイトルへ</button>${FOOT}`);
 }
-function ending(){
+function ending(){gtag("event","game_complete",{game:"ad_escape",miss:S.miss,hints:S.hints});
   const sec=Math.round((performance.now()-S.t0)/1000),m=Math.floor(sec/60),s=sec%60,tm=`${m}:${String(s).padStart(2,"0")}`;
   const txt=`「この広告、閉じられる？」全${STAGES.length}ステージの広告を閉じた！ミス${S.miss}・ヒント${S.hints}${S.fromStart?"・タイム"+tm:""} #この広告閉じられる`;
   card(`<p>おつかれさまでした</p><h2>やっと記事が<br>読める！</h2><div class="stats">${S.fromStart?`<div><b>${tm}</b><span>タイム</span></div>`:""}<div><b>${S.miss}</b><span>ミス</span></div><div><b>${S.hints}</b><span>ヒント</span></div></div>${S.miss===0&&S.hints===0&&S.fromStart?'<span class="badge">完全ノーミス・ノーヒント</span>':""}${shareRow(txt)}<button class="go" data-go="new">もう一回あそぶ</button><button class="go sec" data-go="select">ステージ選択</button>`);
 }
-const fresh=fromStart=>{S.miss=0;S.hints=0;S.t0=performance.now();S.fromStart=fromStart};
+const fresh=fromStart=>{gtag("event","game_start",{game:"ad_escape",from_start:!!fromStart});S.miss=0;S.hints=0;S.t0=performance.now();S.fromStart=fromStart};
+ov.addEventListener("click",e=>{const a=e.target.closest(".share a");if(a)gtag("event","share",{game:"ad_escape",method:"x"})});
 ov.addEventListener("click",e=>{
   const b=e.target.closest("[data-go]");if(!b)return;
   const g=b.dataset.go;
-  if(g==="copy"){
+  if(g==="copy"){gtag("event","share",{game:"ad_escape",method:"copy"});
     try{navigator.clipboard.writeText(b.dataset.t).then(()=>{b.textContent="コピーしました"},()=>{b.textContent="コピーできませんでした"})}catch(err){b.textContent="コピーできませんでした"}
     return;
   }
