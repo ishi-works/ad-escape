@@ -352,7 +352,7 @@ function fail(msg){
   S.miss++;S.stMiss++;hud();say(msg);S.lock=true;
   setTimeout(()=>load(S.i,true),1100);
 }
-const FOOT=`<p class="foot"><a href="https://ishiworks.net/">ishiworks.net の作品一覧</a><a href="https://ishiworks.net/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a></p>`;
+const FOOT=`<p class="foot"><a href="https://ishiworks.net/">ishiworks.net の作品一覧</a><a href="https://ishiworks.net/manzai-gacha/">漫才ガチャ</a><a href="https://ishiworks.net/ningen-ni-naru-made/">人間になるまで</a><a href="https://ishiworks.net/akari/">灯をとりもどせ</a><a href="https://ishiworks.net/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a></p>`;
 function card(html){ov.innerHTML=`<div class="card">${html}</div>`;ov.hidden=false;ov.querySelector(".go")?.focus()}
 const firstOpen=()=>{const c=getClr();for(let i=0;i<STAGES.length;i++)if(!c.includes(i))return i;return -1};
 function title(){
